@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KING BINGO ROYAL - FINAL FULL EDITION</title>
+    <style>
+        :root { --gold: #ffd700; --dark: #0a0a0a; --green: #2ecc71; --orange: #f39c12; --purp: #9b59b6; --white: #ffffff; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--dark); color: var(--white); margin: 0; text-align: center; overflow-x: hidden; }
+        
+        /* Header Section */
+        .header { display: grid; grid-template-columns: repeat(4, 1fr); background: #000; padding: 12px; border-bottom: 2px solid var(--gold); position: sticky; top: 0; z-index: 100; }
+        .header div { font-size: 10px; color: #888; text-transform: uppercase; }
+        .header span { display: block; color: var(--gold); font-size: 14px; font-weight: bold; }
+
+        .screen { display: none; padding: 10px; }
+        .active { display: block; }
+
+        /* Selection Screen Styles */
+        .pool { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; height: 220px; overflow-y: auto; background: #1a1a1a; padding: 10px; border-radius: 10px; border: 1px solid #333; }
+        .c-btn { background: #333; color: white; border: 1px solid #444; padding: 12px 0; border-radius: 5px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .c-btn.selected { background: var(--gold); color: black; border-color: var(--white); }
+        
+        .preview-box { background: var(--white); color: black; padding: 10px; border-radius: 8px; margin: 15px auto; display: none; width: 180px; box-shadow: 0 0 15px rgba(255,215,0,0.3); }
+        .p-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+        .p-cell { border: 1px solid #ddd; font-size: 11px; padding: 4px 0; font-weight: bold; }
+
+        /* Game Screen Layout (Side-by-Side) */
+        .main-game-area { display: flex; flex-direction: row; justify-content: center; align-items: flex-start; gap: 10px; margin-top: 10px; width: 100%; }
+        .left-panel { flex: 0 0 240px; }
+        .right-panel { flex: 0 0 110px; background: rgba(30, 30, 30, 0.9); padding: 8px 5px; border-radius: 8px; border: 1px solid #444; }
+
+        .ball-display { width: 80px; height: 80px; background: var(--white); border-radius: 50%; border: 5px solid var(--gold); margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; color: black; font-size: 38px; font-weight: 900; box-shadow: 0 0 20px var(--gold); }
+        .order-tag { background: #c0392b; padding: 6px; border-radius: 5px; font-size: 11px; margin-bottom: 8px; font-weight: bold; }
+
+        .bingo-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; background: #222; padding: 8px; border-radius: 8px; border: 2px solid var(--gold); }
+        .cell { aspect-ratio: 1; background: var(--white); color: black; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 17px; border-radius: 4px; border: 1px solid #ccc; }
+        .cell.marked { background: var(--green) !important; color: var(--white) !important; transform: scale(0.95); transition: 0.2s; }
+        .cell.king-cell { background: #3498db; color: white; font-size: 10px; }
+
+        .live-board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+        .b-num { width: 23px; height: 23px; background: #444; border-radius: 50%; font-size: 10px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #bbb; }
+        .b-num.called { background: var(--purp); color: var(--white); box-shadow: 0 0 8px var(--purp); }
+
+        .btn-action { background: linear-gradient(var(--orange), #d35400); border: none; padding: 18px; width: 100%; border-radius: 40px; color: var(--white); font-size: 20px; font-weight: bold; margin-top: 15px; cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+        .btn-action:active { transform: translateY(2px); }
+
+        /* Winner Popup */
+        #win-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 1000; display: none; align-items: center; justify-content: center; }
+        .win-content { background: #1a1a1a; border: 3px solid var(--gold); padding: 30px; border-radius: 20px; width: 85%; max-width: 400px; }
+    </style>
+</head>
+<body>
+
+    <div id="win-overlay">
+        <div class="win-content">
+            <h2 id="win-status" style="color:var(--gold); margin-bottom: 10px;"></h2>
+            <p id="win-detail" style="font-size: 14px; margin-bottom: 20px;"></p>
+            <div id="winning-card-view" style="margin-bottom: 20px;"></div>
+            <button class="btn-action" onclick="location.reload()">ተመለስ</button>
+        </div>
+    </div>
+
+    <div id="scr-select" class="screen active">
+        <div class="header">
+            <div>WALLET<span>36.00</span></div>
+            <div>STAKE<span>10.00</span></div>
+            <div>PLAYERS<span id="p-total">148</span></div>
+            <div>TIME<span>26s</span></div>
+        </div>
+        <h2 style="color:var(--gold); margin: 15px 0;">KING BINGO ROYAL</h2>
+        <div id="preview-panel" class="preview-box">
+            <div style="font-weight:bold; font-size:12px; margin-bottom:5px; border-bottom:1px solid #ddd;">ካርቴላ #<span id="cur-id"></span></div>
+            <div id="p-grid-view" class="p-grid"></div>
+        </div>
+        <div class="pool" id="card-pool"></div>
+        <button class="btn-action" onclick="goToGame()">JOIN GAME</button>
+    </div>
+
+    <div id="scr-game" class="screen">
+        <div class="header">
+            <div>WALLET<span>26.00</span></div>
+            <div>STAKE<span>10.00</span></div>
+            <div>ORDER<span>4 መስመር</span></div>
+            <div>PRIZE<span id="live-prize-val" style="color:var(--green)">0.00</span></div>
+        </div>
+
+        <div class="ball-display" id="current-ball">-</div>
+        <div class="order-tag">የጨዋታ ትዕዛዝ: 4 መስመር (HORIZONTAL)</div>
+
+        <div class="main-game-area">
+            <div class="left-panel">
+                <div class="bingo-grid" id="game-grid-main"></div>
+                <button class="btn-action" onclick="validateBingo()">BINGO!</button>
+            </div>
+
+            <div class="right-panel">
+                <div style="font-size: 9px; color: var(--gold); margin-bottom: 6px; font-weight: bold;">LIVE BOARD</div>
+                <div class="live-board" id="board-nums-all"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let myId = null;
+        let allCards = {};
+        let calledNums = [];
+        let isLive = false;
+        let playerCount = Math.floor(Math.random() * (160 - 120) + 120);
+
+        // B:1-15, I:16-30 ... ህግን የጠበቀ
+        function createLegalCard() {
+            let card = [];
+            const segments = [[1,15], [16,30], [31,45], [46,60], [61,75]];
+            let columns = segments.map(s => {
+                let col = [];
+                while(col.length < 5) {
+                    let n = Math.floor(Math.random() * (s[1]-s[0]+1)) + s[0];
+                    if(!col.includes(n)) col.push(n);
+                }
+                return col.sort((a,b) => a-b);
+            });
+            for(let r=0; r<5; r++) for(let c=0; c<5; c++) card.push(columns[c][r]);
+            card[12] = "KING";
+            return card;
+        }
+
+        function startup() {
+            const pool = document.getElementById('card-pool');
+            const board = document.getElementById('board-nums-all');
+            document.getElementById('p-total').innerText = playerCount;
+
+            for(let i=1; i<=75; i++) board.innerHTML += `<div class="b-num" id="bn-${i}">${i}</div>`;
+            for(let i=1; i<=200; i++) {
+                allCards[i] = createLegalCard();
+                let b = document.createElement('button');
+                b.className = 'c-btn'; b.innerText = i;
+                b.onclick = () => selectCard(i, b);
+                pool.appendChild(b);
+            }
+        }
+
+        function selectCard(id, el) {
+            myId = id;
+            document.querySelectorAll('.c-btn').forEach(btn => btn.classList.remove('selected'));
+            el.classList.add('selected');
+            document.getElementById('preview-panel').style.display = 'block';
+            document.getElementById('cur-id').innerText = id;
+            const view = document.getElementById('p-grid-view');
+            view.innerHTML = '';
+            allCards[id].forEach(n => view.innerHTML += `<div class="p-cell" style="${n=='KING'?'background:#2ecc71;color:white':''}">${n=='KING'?'*':n}</div>`);
+        }
+
+        function goToGame() {
+            if(!myId) return alert("እባክዎ መጀመሪያ ካርቴላ ይምረጡ!");
+            document.getElementById('scr-select').classList.remove('active');
+            document.getElementById('scr-game').classList.add('active');
+            document.getElementById('live-prize-val').innerText = ((playerCount * 10) - 50).toFixed(2);
+            beginMatch();
+        }
+
+        function beginMatch() {
+            isLive = true;
+            const grid = document.getElementById('game-grid-main');
+            allCards[myId].forEach((n, i) => {
+                grid.innerHTML += `<div class="cell ${n=='KING'?'marked king-cell':''}" id="cell-${i}">${n=='KING'?'KING':n}</div>`;
+            });
+
+            let gameInterval = setInterval(() => {
+                if(!isLive) return clearInterval(gameInterval);
+                let ball; 
+                do { ball = Math.floor(Math.random()*75)+1; } while(calledNums.includes(ball));
+                calledNums.push(ball);
+                
+                document.getElementById('current-ball').innerText = ball;
+                document.getElementById(`bn-${ball}`).classList.add('called');
+                
+                allCards[myId].forEach((n, i) => {
+                    if(n == ball) document.getElementById(`cell-${i}`).classList.add('marked');
+                });
+
+                if(calledNums.length > 28 && Math.random() < 0.05) {
+                    isLive = false;
+                    finishGame("ቢንጎ ተበልቷል!", "ተጫዋች #" + Math.floor(Math.random()*200) + " ቀድሞ ዘግቷል።");
+                }
+            }, 3600);
+        }
+
+        function validateBingo() {
+            let markedCells = [];
+            for(let i=0; i<25; i++) if(document.getElementById(`cell-${i}`).classList.contains('marked')) markedCells.push(i);
+            
+            let horizontalLines = 0;
+            for(let r=0; r<5; r++) {
+                if([0,1,2,3,4].every(c => markedCells.includes(r*5+c))) horizontalLines++;
+            }
+
+            if(horizontalLines >= 4) {
+                isLive = false;
+                finishGame("CONGRATULATIONS!", "በትክክል 4 መስመር ዘግተህ አሸንፈሃል!", true);
+            } else {
+                alert("እባኮትን በደንብ ያረጋግጡ! ገና 4 አግድም መስመር አልሞላህም።");
+            }
+        }
+
+        function finishGame(title, msg) {
+            document.getElementById('win-status').innerText = title;
+            document.getElementById('win-detail').innerText = msg;
+            document.getElementById('win-overlay').style.display = 'flex';
+            const display = document.getElementById('winning-card-view');
+            display.className = "bingo-grid"; display.style.width = "200px"; display.style.margin = "auto";
+            display.innerHTML = '';
+            allCards[myId].forEach((n, i) => {
+                let isM = document.getElementById(`cell-${i}`).classList.contains('marked');
+                display.innerHTML += `<div class="cell ${isM?'marked':''}" style="width:30px;height:30px;font-size:12px;">${n=='KING'?'*':n}</div>`;
+            });
+        }
+
+        startup();
+    </script>
+</body>
+</html>
